@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고객관리 자동발송 대시보드</title>
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <i data-lucide="send"></i>
+                <h1>CRM Auto Sender</h1>
+            </div>
+            <p>솔라피 기반 고객 맞춤형 자동 발송 시스템</p>
+        </header>
+
+        <main>
+            <!-- Step 1: 엑셀 업로드 -->
+            <section class="card step-card active" id="step-1">
+                <div class="step-header">
+                    <span class="step-badge">Step 1</span>
+                    <h2>엑셀 데이터 업로드</h2>
+                </div>
+                <div class="upload-area" id="drop-zone">
+                    <i data-lucide="file-spreadsheet" class="upload-icon"></i>
+                    <h3>고객 명부 엑셀 파일을 드래그하거나 클릭하여 업로드하세요.</h3>
+                    <p>(.xlsx, .xls, .csv 지원)</p>
+                    <input type="file" id="file-input" accept=".xlsx, .xls, .csv" hidden>
+                    <button class="btn primary" onclick="document.getElementById('file-input').click()">파일 선택</button>
+                </div>
+            </section>
+
+            <!-- Step 2: 데이터 확인 및 설정 -->
+            <section class="card step-card" id="step-2" style="display: none;">
+                <div class="step-header">
+                    <span class="step-badge">Step 2</span>
+                    <h2>발송 설정</h2>
+                </div>
+                
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>발신번호 (솔라피에 등록된 번호)</label>
+                        <input type="text" id="sender-phone" placeholder="01012345678" />
+                    </div>
+                    <div class="form-group">
+                        <label>솔라피 API Key</label>
+                        <input type="password" id="api-key" placeholder="API Key 입력" />
+                    </div>
+                    <div class="form-group">
+                        <label>솔라피 API Secret</label>
+                        <input type="password" id="api-secret" placeholder="API Secret 입력" />
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <div class="filter-header">
+                        <label>🎯 발송 타겟 자동 추출 (시나리오)</label>
+                        <span class="filter-desc">엑셀 데이터(주민번호, 계약일 등)를 분석하여 대상자만 자동으로 추려냅니다.</span>
+                    </div>
+                    <div class="scenario-buttons">
+                        <button class="filter-btn active" data-filter="all">전체 고객</button>
+                        <button class="filter-btn" data-filter="birthday">🎂 이달의 생일자</button>
+                        <button class="filter-btn" data-filter="contract_anniversary">🎉 오늘 계약일(가입일)</button>
+                        <button class="filter-btn" data-filter="expire_1month">⏰ 다음달 만기안내</button>
+                        <button class="filter-btn" data-filter="ins_age_1month">⚠️ 상령일 1달 전</button>
+                    </div>
+                    
+                    <div class="custom-search" style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                        <input type="text" id="custom-search-input" placeholder="검색어 입력 (예: 자동차, 40세, 강남구 등)" style="flex: 1;" />
+                        <button class="btn secondary" id="custom-search-btn" style="padding: 0.5rem 1rem;">🔍 추출하기</button>
+                    </div>
+                </div>
+
+                <div class="message-composer">
+                    <label>메시지 내용</label>
+                    <div class="template-tags">
+                        <span>사용 가능한 변수:</span>
+                        <button class="tag-btn" onclick="insertTag('{이름}')">{이름}</button>
+                    </div>
+                    <textarea id="message-text" rows="5" placeholder="{이름}님, 안녕하세요! 이번 달 맞춤형 이벤트 안내입니다..."></textarea>
+                </div>
+
+                <div class="data-preview">
+                    <div class="preview-header">
+                        <h3>대상자 목록 (<span id="target-count">0</span>명)</h3>
+                    </div>
+                    <div class="table-container">
+                        <table id="data-table">
+                            <thead>
+                                <tr>
+                                    <th>이름</th>
+                                    <th>전화번호</th>
+                                    <th>그룹</th>
+                                    <th>미리보기</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 데이터 동적 생성 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn secondary" onclick="resetApp()">다시 업로드</button>
+                    <button class="btn primary" id="send-btn">
+                        <i data-lucide="zap"></i> 발송 시작
+                    </button>
+                </div>
+            </section>
+
+            <!-- Step 3: 결과 -->
+            <section class="card step-card" id="step-3" style="display: none;">
+                <div class="step-header">
+                    <span class="step-badge success">Complete</span>
+                    <h2>발송 결과</h2>
+                </div>
+                <div class="result-content">
+                    <div class="result-icon success" id="result-icon-container">
+                        <i data-lucide="check-circle" id="result-icon"></i>
+                    </div>
+                    <h3 id="result-message">발송 완료</h3>
+                    <div class="result-log-container">
+                        <pre id="result-log"></pre>
+                    </div>
+                    <button class="btn primary" onclick="resetApp()">새로운 발송하기</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+      lucide.createIcons();
+    </script>
+</body>
+</html>
